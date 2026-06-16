@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import Topbar from "@/components/dashboard/Topbar";
 import { api, fmtMoney, StatusPill } from "@/components/dashboard/utils";
-import { Download } from "lucide-react";
+import { Download, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const TABS = [
@@ -14,6 +15,7 @@ const TABS = [
 export default function Invoices() {
   const [items, setItems] = useState([]);
   const [tab, setTab] = useState("all");
+  const nav = useNavigate();
 
   useEffect(() => {
     const params = new URLSearchParams({ limit: "200" });
@@ -70,7 +72,12 @@ export default function Invoices() {
             </thead>
             <tbody className="divide-y divide-[#E5E7E2]">
               {items.slice(0, 50).map((i) => (
-                <tr key={i.id} data-testid={`invoice-${i.id}`} className="hover:bg-[#FBFBF9]">
+                <tr
+                  key={i.id}
+                  data-testid={`invoice-${i.id}`}
+                  onClick={() => nav(`/dashboard/invoices/${i.id}`)}
+                  className="hover:bg-[#FBFBF9] cursor-pointer group transition-colors"
+                >
                   <td className="px-6 py-4 font-medium text-[#023020] tabular-nums">{i.id.replace("inv-appt-", "#").slice(0, 14).toUpperCase()}</td>
                   <td className="px-3 py-4 text-[#023020]">{i.patient}</td>
                   <td className="px-3 py-4 text-[#023020]/80 hidden md:table-cell">{i.procedure}</td>
@@ -78,7 +85,12 @@ export default function Invoices() {
                   <td className="px-3 py-4 text-[#023020]/80 tabular-nums">{i.issued}</td>
                   <td className="px-3 py-4 text-[#023020]/65 tabular-nums hidden sm:table-cell">{i.age_days}d</td>
                   <td className="px-3 py-4 font-medium text-[#023020] tabular-nums">{fmtMoney(i.amount)}</td>
-                  <td className="px-6 py-4"><StatusPill status={i.status} /></td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill status={i.status} />
+                      <ChevronRight className="w-4 h-4 text-[#023020]/30 group-hover:text-[#D4A373] group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </td>
                 </tr>
               ))}
               {items.length === 0 && (

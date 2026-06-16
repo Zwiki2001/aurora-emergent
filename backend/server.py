@@ -16,6 +16,8 @@ from datetime import datetime, timezone, date, timedelta
 
 import data as mock
 from auth import build_router, seed_admin, ensure_indexes
+from invoice_pdf import render_invoice_pdf
+from fastapi.responses import Response
 
 
 mongo_url = os.environ['MONGO_URL']
@@ -135,6 +137,38 @@ async def get_invoices(status: Optional[str] = None, limit: int = 100,
     if status:
         items = [i for i in items if i["status"] == status]
     return items[:limit]
+
+
+async def _first_user_clinic(user_id: str) -> Optional[dict]:
+    doc = await db.clinics.find_one({"owner_id": user_id}, {"_id": 0}, sort=[("created_at", 1)])
+    return doc
+
+
+@api_router.get("/dashboard/invoices/{invoice_id}")
+async def get_invoice(invoice_id: str, user: dict = Depends(current_user)):
+    clinic = await _first_user_clinic(user["id"])
+    detail = mock.invoice_detail(invoice_id, clinic)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return detail
+
+
+@api_router.get("/dashboard/invoices/{invoice_id}/pdf")
+async def download_invoice(invoice_id: str, user: dict = Depends(current_user)):
+    clinic = await _first_user_clinic(user["id"])
+    detail = mock.invoice_detail(invoice_id, clinic)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    pdf_bytes = render_invoice_pdf(detail)
+    safe_name = detail["number"].replace("/", "-")
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_name}.pdf"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @api_router.get("/dashboard/meta")

@@ -65,6 +65,17 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Print styles — keeps the invoice clean when user prints */
+@media print {
+  body { background: white !important; }
+  [data-testid="dashboard-sidebar"],
+  [data-testid="dashboard-topbar"],
+  [data-testid="demo-lead-prompt"] {
+    display: none !important;
+  }
+  main { padding: 0 !important; }
+}
+
 @layer base {
     :root {
         --background: 60 20% 98%;
