@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Users2, BarChart3, Calendar, Receipt, Settings, LifeBuoy,
 } from "lucide-react";
+import Logo from "@/components/aurora/Logo";
 
 const ITEMS = [
   { to: "/dashboard", end: true, label: "Overview", icon: LayoutDashboard, testid: "nav-overview" },
@@ -16,11 +17,8 @@ export default function Sidebar() {
   return (
     <aside data-testid="dashboard-sidebar" className="hidden lg:flex flex-col w-64 shrink-0 bg-white border-r border-[#E5E7E2] sticky top-0 h-screen">
       <div className="px-6 py-6">
-        <a href="/" className="flex items-center gap-2" data-testid="dashboard-logo">
-          <span className="relative inline-block w-9 h-9 rounded-full bg-[#023020] grid place-items-center">
-            <span className="block w-2.5 h-2.5 rounded-full bg-[#D4A373]" />
-          </span>
-          <span className="font-display text-xl font-medium tracking-tight text-[#023020]">Aurora</span>
+        <a href="/" data-testid="dashboard-logo">
+          <Logo size="md" />
         </a>
       </div>
 

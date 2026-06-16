@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLeadDialog } from "./LeadDialog";
+import Logo from "./Logo";
 
 const LINKS = [
   { label: "Features", href: "#features" },
@@ -30,14 +31,8 @@ export default function Navbar() {
       }`}
     >
       <nav className="max-w-7xl mx-auto px-6 md:px-10 lg:px-14 h-20 flex items-center justify-between">
-        <a href="#top" data-testid="logo-link" className="flex items-center gap-2 group">
-          <span className="relative inline-block w-9 h-9 rounded-full bg-[#023020] grid place-items-center">
-            <span className="block w-2.5 h-2.5 rounded-full bg-[#D4A373]" />
-            <span className="absolute inset-0 rounded-full ring-1 ring-[#D4A373]/40 group-hover:ring-[#D4A373] transition" />
-          </span>
-          <span className="font-display text-2xl font-medium tracking-tight text-[#023020]">
-            Aurora
-          </span>
+        <a href="#top" data-testid="logo-link" className="flex items-center">
+          <Logo size="md" testid="nav-logo" />
         </a>
 
         <ul className="hidden md:flex items-center gap-10 text-sm font-medium text-[#023020]/75">

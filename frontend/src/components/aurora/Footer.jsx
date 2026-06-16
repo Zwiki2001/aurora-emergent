@@ -1,4 +1,5 @@
 import React from "react";
+import Logo from "./Logo";
 
 const COLS = [
   {
@@ -24,12 +25,7 @@ export default function Footer() {
     <footer data-testid="footer" className="bg-[#023020] text-white/75">
       <div className="max-w-7xl mx-auto px-6 md:px-10 lg:px-14 py-16 md:py-20 grid lg:grid-cols-12 gap-10">
         <div className="lg:col-span-4">
-          <div className="flex items-center gap-2">
-            <span className="relative inline-block w-9 h-9 rounded-full bg-white/10 grid place-items-center">
-              <span className="block w-2.5 h-2.5 rounded-full bg-[#D4A373]" />
-            </span>
-            <span className="font-display text-2xl font-medium tracking-tight text-white">Aurora</span>
-          </div>
+          <Logo variant="light" size="md" testid="footer-logo" />
           <p className="mt-5 text-white/55 leading-relaxed max-w-sm">
             The live operations and analytics platform built for modern dental clinics.
           </p>
