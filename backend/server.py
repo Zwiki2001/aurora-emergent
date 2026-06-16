@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi import FastAPI, APIRouter, HTTPException, Query
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -8,13 +8,14 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date, timedelta
+
+import data as mock
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
@@ -23,14 +24,14 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 
-# -------- Models --------
+# -------- Lead models --------
 class LeadCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
     name: str = Field(..., min_length=1, max_length=120)
     email: EmailStr
     clinic: Optional[str] = Field(default=None, max_length=160)
     message: Optional[str] = Field(default=None, max_length=1000)
-    intent: str = Field(default="trial")  # trial | demo | sales | custom
+    intent: str = Field(default="trial")
     plan: Optional[str] = None
 
 
@@ -46,12 +47,12 @@ class Lead(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
-# -------- Routes --------
 @api_router.get("/")
 async def root():
     return {"message": "Aurora API up"}
 
 
+# -------- Leads --------
 @api_router.post("/leads", response_model=Lead)
 async def create_lead(payload: LeadCreate):
     lead = Lead(**payload.model_dump())
@@ -74,6 +75,61 @@ async def list_leads():
     return docs
 
 
+# -------- Dashboard (demo data) --------
+@api_router.get("/dashboard/kpis")
+async def get_kpis(range: str = Query("today", pattern="^(today|week|month)$")):
+    return mock.kpis(range)
+
+
+@api_router.get("/dashboard/revenue-trend")
+async def get_revenue_trend(days: int = Query(30, ge=7, le=90)):
+    return mock.revenue_trend(days)
+
+
+@api_router.get("/dashboard/noshow-trend")
+async def get_noshow_trend(days: int = Query(30, ge=7, le=90)):
+    return mock.noshow_trend(days)
+
+
+@api_router.get("/dashboard/aging")
+async def get_aging():
+    return mock.aging_buckets()
+
+
+@api_router.get("/dashboard/providers")
+async def get_providers_perf():
+    return mock.provider_performance()
+
+
+@api_router.get("/dashboard/appointments")
+async def get_appointments(d: Optional[str] = None):
+    target = date.fromisoformat(d) if d else date.today()
+    return mock.appointments_for_date(target)
+
+
+@api_router.get("/dashboard/appointments-week")
+async def get_appointments_week():
+    today = date.today()
+    return mock.appointments_range(today - timedelta(days=3), today + timedelta(days=3))
+
+
+@api_router.get("/dashboard/invoices")
+async def get_invoices(status: Optional[str] = None, limit: int = 100):
+    items = mock.invoices()
+    if status:
+        items = [i for i in items if i["status"] == status]
+    return items[:limit]
+
+
+@api_router.get("/dashboard/meta")
+async def get_meta():
+    return {
+        "providers": mock.PROVIDERS,
+        "clinics": mock.CLINICS,
+        "today": date.today().isoformat(),
+    }
+
+
 app.include_router(api_router)
 
 app.add_middleware(
@@ -84,10 +140,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+logging.basicConfig(level=logging.INFO,
+                    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 

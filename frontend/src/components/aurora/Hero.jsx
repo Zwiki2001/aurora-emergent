@@ -61,6 +61,17 @@ export default function Hero() {
             </Button>
           </div>
 
+          <div className="mt-4">
+            <a
+              href="/dashboard"
+              data-testid="hero-view-demo-link"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#9C7240] hover:text-[#023020] underline-offset-4 hover:underline decoration-[#D4A373]"
+            >
+              Or explore the live demo dashboard
+              <span aria-hidden>→</span>
+            </a>
+          </div>
+
           <p className="mt-5 text-sm text-[#023020]/55">
             No credit card required. Setup in under 1 hour.
           </p>

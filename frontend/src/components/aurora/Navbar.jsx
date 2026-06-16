@@ -64,6 +64,13 @@ export default function Navbar() {
           >
             Book demo
           </Button>
+          <a
+            href="/dashboard"
+            data-testid="nav-view-demo-btn"
+            className="hidden md:inline-flex items-center h-10 px-5 rounded-full text-sm font-medium text-[#023020] border border-[#023020]/15 hover:border-[#023020] hover:bg-[#023020]/5 transition-all"
+          >
+            View live demo
+          </a>
           <Button
             data-testid="nav-start-trial-btn"
             onClick={() => open({ intent: "trial" })}
