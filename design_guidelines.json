@@ -1,0 +1,196 @@
+{
+  "theme": "light",
+  "archetype": "1 (Organic & Earthy)",
+  "brand_name": "Aurora",
+  "domain": "Healthcare SaaS (Dental)",
+  "typography": {
+    "headings_font": "Outfit",
+    "body_font": "Manrope",
+    "hierarchy": {
+      "h1": "text-5xl md:text-6xl+ tracking-tighter font-medium text-[#023020]",
+      "h2": "text-3xl md:text-4xl tracking-tight font-medium text-[#023020]",
+      "h3": "text-xl md:text-2xl font-medium text-[#023020]",
+      "body": "text-base md:text-lg leading-relaxed text-[#023020]/70",
+      "labels": "text-sm tracking-[0.2em] uppercase font-bold text-[#D4A373]"
+    }
+  },
+  "colors": {
+    "background": "#FBFBF9",
+    "surface": "#FFFFFF",
+    "primary": "#023020",
+    "accent": "#D4A373",
+    "text_main": "#023020",
+    "text_muted": "#023020b3",
+    "border": "#E5E7E2",
+    "gradient_accent": "linear-gradient(135deg, #D4A373 0%, #E3C29F 100%)"
+  },
+  "spacing_and_layout": {
+    "container_padding": "px-6 md:px-12 lg:px-24",
+    "section_gap": "py-24 md:py-32",
+    "card_padding": "p-8 md:p-10",
+    "border_radius": {
+      "buttons": "rounded-full",
+      "cards": "rounded-3xl",
+      "tags": "rounded-full"
+    },
+    "shadows": {
+      "soft": "shadow-[0_8px_30px_rgb(2,48,32,0.06)]",
+      "hover": "shadow-[0_20px_40px_rgb(2,48,32,0.12)]"
+    }
+  },
+  "components": {
+    "button_primary": "bg-[#023020] text-white hover:bg-[#023020]/90 transition-all duration-300 rounded-full px-6 py-3 font-medium shadow-sm hover:shadow-md",
+    "button_secondary": "bg-white text-[#023020] border border-[#E5E7E2] hover:border-[#D4A373] transition-all duration-300 rounded-full px-6 py-3 font-medium",
+    "badge": "bg-[#D4A373]/10 text-[#D4A373] border border-[#D4A373]/20 px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase",
+    "card": "bg-white rounded-3xl border border-[#E5E7E2] shadow-[0_8px_30px_rgb(2,48,32,0.06)] overflow-hidden",
+    "device_mockup": "relative rounded-2xl md:rounded-[2rem] border-[4px] md:border-[8px] border-white shadow-[0_20px_60px_rgb(2,48,32,0.15)] overflow-hidden bg-[#FBFBF9]"
+  },
+  "animations": {
+    "hover": "transform transition-transform duration-300 hover:-translate-y-1",
+    "entrance": "fade-in-up with 0.6s duration and staggered delays for lists",
+    "scroll": "subtle parallax on hero device mockup and feature images using framer-motion"
+  },
+  "sections": [
+    {
+      "name": "Navigation (Sticky)",
+      "layout": "Flexbox between, sticky top-0, z-50",
+      "style": "backdrop-blur-xl bg-[#FBFBF9]/80 border-b border-[#E5E7E2]/50 py-4",
+      "elements": ["Logo: Aurora (text-2xl font-medium)", "Links: Features, How It Works, Pricing, FAQ", "CTA: Book demo, Start free trial"]
+    },
+    {
+      "name": "Hero",
+      "layout": "Grid 1 column, content centered, text heavily constrained in width (max-w-3xl) for optimal reading.",
+      "style": "pt-32 pb-20 text-center flex flex-col items-center gap-8",
+      "elements": [
+        "Gold pill tag: 'Built for modern dental clinics'",
+        "Headline: 'Run your entire dental clinic from one live dashboard.' (h1)",
+        "CTAs: Book Demo (Primary), Start Trial (Secondary)",
+        "Mockup: Massive laptop device mockup overflowing the bottom of the section containing dashboard image"
+      ]
+    },
+    {
+      "name": "Social Proof Logos",
+      "layout": "Flex row, wrap, center aligned",
+      "style": "py-12 border-t border-b border-[#E5E7E2]/50 bg-white opacity-80 grayscale mix-blend-multiply",
+      "elements": ["5-6 company logos spaced evenly (gap-12 to gap-24)"]
+    },
+    {
+      "name": "Problem/Pain",
+      "layout": "Grid 2 columns (Text left, Illustration right) or bento grid",
+      "style": "py-24 md:py-32 bg-[#FBFBF9]",
+      "elements": [
+        "Overline label: 'The Problem'",
+        "Headline: 'Dental clinics are bleeding revenue through inefficiencies'",
+        "3 bullet points with custom pale gold check icons",
+        "Illustration of stressed owner"
+      ]
+    },
+    {
+      "name": "Solution Overview",
+      "layout": "Grid 3 columns (Bento style)",
+      "style": "py-24",
+      "elements": [
+        "Cards: 'See today', 'Stop no-shows', 'Get paid faster'",
+        "White cards, minimal icons in dark green, subtle gold highlights on hover"
+      ]
+    },
+    {
+      "name": "Features (4 Alternating Rows)",
+      "layout": "Grid 2 columns alternating (Text Left/Image Right, then Text Right/Image Left)",
+      "style": "py-24 flex flex-col gap-32",
+      "elements": [
+        "Row 1: Smart daily dashboard",
+        "Row 2: Performance by dentist",
+        "Row 3: Revenue & collections",
+        "Row 4: Role-based access",
+        "Each row has a tablet/laptop mockup floating over a soft organic background shape (#F4F5F4)"
+      ]
+    },
+    {
+      "name": "How It Works",
+      "layout": "Grid 3 columns, horizontal flow",
+      "style": "py-24 bg-white border-y border-[#E5E7E2]/50",
+      "elements": [
+        "3 steps with massive numbers in pale gold (text-8xl font-light opacity-20 absolute -z-10 top-0 left-0)",
+        "Step 1: Connect your PMS",
+        "Step 2: Customize workflows",
+        "Step 3: Watch revenue grow"
+      ]
+    },
+    {
+      "name": "Pricing",
+      "layout": "Grid 4 columns",
+      "style": "py-32 bg-[#FBFBF9]",
+      "elements": [
+        "Cards: Clinic Launch ($299), Growing Practice ($499), Enterprise Suite ($699), Custom Group",
+        "Growing Practice card: Gold border border-[#D4A373], absolute gold badge 'Most Popular', primary button",
+        "Other cards: White, subtle border, secondary buttons"
+      ]
+    },
+    {
+      "name": "FAQ",
+      "layout": "Single column, narrow max-w-3xl",
+      "style": "py-24",
+      "elements": ["Shadcn accordion, thin borders, green text on open, clean padding"]
+    },
+    {
+      "name": "Final CTA",
+      "layout": "Single column, centered",
+      "style": "py-32 bg-[#023020] text-white relative overflow-hidden rounded-t-[3rem] mt-12",
+      "elements": [
+        "Top edge gradient: absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#D4A373] to-[#E3C29F]",
+        "Headline: 'Ready to modernize your clinic?'",
+        "CTAs inside a glassmorphic container"
+      ]
+    },
+    {
+      "name": "Footer",
+      "layout": "Grid 4 columns + bottom bar",
+      "style": "py-16 bg-[#023020] text-white/70",
+      "elements": ["Logo, links, copyright, social icons"]
+    }
+  ],
+  "image_urls": {
+    "company_logos": [
+      {
+        "url": "https://images.unsplash.com/photo-1496200186974-4293800e2c20?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwzfHxjb21wYW55JTIwbG9nb3xlbnwwfHx8fDE3ODE2MDUwOTV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Company Logo 1"
+      },
+      {
+        "url": "https://images.pexels.com/photos/21898300/pexels-photo-21898300.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Company Logo 2"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxjb21wYW55JTIwbG9nb3xlbnwwfHx8fDE3ODE2MDUwOTV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Company Logo 3"
+      }
+    ],
+    "hero_and_features": [
+      {
+        "url": "https://images.pexels.com/photos/7422520/pexels-photo-7422520.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Bright modern dental clinic interior - can be used as background or hero supplement"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9062527/pexels-photo-9062527.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Sterile bright clinic room - use for feature contextual images"
+      }
+    ]
+  },
+  "image_generation_prompts": {
+    "hero_dashboard_mockup": "High-end UI dashboard design for dental clinic operations, light theme, pale gold and dark green accents, showing revenue graphs, patient appointments, and daily tasks, clean layout, floating inside a sleek modern laptop mockup",
+    "stressed_owner_illustration": "Clean minimalist vector illustration of a stressed clinic manager looking at a chaotic calendar, flat design with thin lines, light theme, using pale gold and dark green color palette, high-quality editorial style",
+    "feature_1_dashboard": "UI design of a modern dashboard showing a smart daily schedule for a dental clinic, light theme, pale gold accents, high-quality, clean padding, flat UI",
+    "feature_2_performance": "UI design of a performance scorecard dashboard showing dentist metrics, light theme, pale gold accents, clean charts, minimal",
+    "feature_3_revenue": "UI design of a financial dashboard showing revenue and collections bar charts, pale gold accents, light theme, clean UI",
+    "feature_4_access": "UI design of a settings dashboard showing role-based access controls and permissions, clean, minimal, light theme"
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the color palette: Off-white/Light grey backgrounds (#FBFBF9), Primary text/buttons (#023020), Accents/Badges (#D4A373). Do not use dark mode.",
+    "Ensure all interactive elements (buttons, links, inputs, dialogs) have the 'data-testid' attribute in kebab-case representing their role.",
+    "Implement smooth scrolling for anchor links from the sticky navigation.",
+    "Use Shadcn Dialog component for the Lead Capture Modal that saves data to MongoDB (for all CTAs).",
+    "Use Shadcn Accordion for the FAQ section.",
+    "Images should be wrapped in premium device mockup frames (laptop, tablet) using pure CSS/Tailwind classes (borders, shadows) as described in components.",
+    "Generous whitespace is critical: Use p-12 to p-24 padding inside major sections."
+  ]
+}
