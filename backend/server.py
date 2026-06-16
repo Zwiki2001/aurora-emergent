@@ -1,27 +1,36 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Depends
 from dotenv import load_dotenv
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / '.env')  # MUST be before reading env
+
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
-from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, date, timedelta
 
 import data as mock
+from auth import build_router, seed_admin, ensure_indexes
 
-
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
 
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+
+def get_db():
+    return db
+
+
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
+
+auth_router, clinic_router, current_user = build_router(get_db)
 
 
 # -------- Lead models --------
@@ -75,34 +84,37 @@ async def list_leads():
     return docs
 
 
-# -------- Dashboard (demo data) --------
+# -------- Dashboard (synthetic demo data, gated by auth) --------
 @api_router.get("/dashboard/kpis")
-async def get_kpis(range: str = Query("today", pattern="^(today|week|month)$")):
+async def get_kpis(range: str = Query("today", pattern="^(today|week|month)$"),
+                   user: dict = Depends(current_user)):
     return mock.kpis(range)
 
 
 @api_router.get("/dashboard/revenue-trend")
-async def get_revenue_trend(days: int = Query(30, ge=7, le=90)):
+async def get_revenue_trend(days: int = Query(30, ge=7, le=90),
+                            user: dict = Depends(current_user)):
     return mock.revenue_trend(days)
 
 
 @api_router.get("/dashboard/noshow-trend")
-async def get_noshow_trend(days: int = Query(30, ge=7, le=90)):
+async def get_noshow_trend(days: int = Query(30, ge=7, le=90),
+                           user: dict = Depends(current_user)):
     return mock.noshow_trend(days)
 
 
 @api_router.get("/dashboard/aging")
-async def get_aging():
+async def get_aging(user: dict = Depends(current_user)):
     return mock.aging_buckets()
 
 
 @api_router.get("/dashboard/providers")
-async def get_providers_perf():
+async def get_providers_perf(user: dict = Depends(current_user)):
     return mock.provider_performance()
 
 
 @api_router.get("/dashboard/appointments")
-async def get_appointments(d: Optional[str] = None):
+async def get_appointments(d: Optional[str] = None, user: dict = Depends(current_user)):
     try:
         target = date.fromisoformat(d) if d else date.today()
     except ValueError as exc:
@@ -111,13 +123,14 @@ async def get_appointments(d: Optional[str] = None):
 
 
 @api_router.get("/dashboard/appointments-week")
-async def get_appointments_week():
+async def get_appointments_week(user: dict = Depends(current_user)):
     today = date.today()
     return mock.appointments_range(today - timedelta(days=3), today + timedelta(days=3))
 
 
 @api_router.get("/dashboard/invoices")
-async def get_invoices(status: Optional[str] = None, limit: int = 100):
+async def get_invoices(status: Optional[str] = None, limit: int = 100,
+                       user: dict = Depends(current_user)):
     items = mock.invoices()
     if status:
         items = [i for i in items if i["status"] == status]
@@ -125,7 +138,7 @@ async def get_invoices(status: Optional[str] = None, limit: int = 100):
 
 
 @api_router.get("/dashboard/meta")
-async def get_meta():
+async def get_meta(user: dict = Depends(current_user)):
     return {
         "providers": mock.PROVIDERS,
         "clinics": mock.CLINICS,
@@ -134,6 +147,8 @@ async def get_meta():
 
 
 app.include_router(api_router)
+app.include_router(auth_router)
+app.include_router(clinic_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -146,6 +161,12 @@ app.add_middleware(
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
+
+
+@app.on_event("startup")
+async def on_startup():
+    await ensure_indexes(db)
+    await seed_admin(db)
 
 
 @app.on_event("shutdown")

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Topbar from "@/components/dashboard/Topbar";
 import KpiCard from "@/components/dashboard/KpiCard";
 import { api, fmtMoney, fmtPct, StatusPill } from "@/components/dashboard/utils";
-import { DollarSign, CalendarCheck, UserPlus, Activity, AlertCircle } from "lucide-react";
+import { DollarSign, CalendarCheck, UserPlus, Activity, AlertCircle, Plus, Building2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   AreaChart, Area, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid,
 } from "recharts";
@@ -13,20 +15,56 @@ const RANGES = [
   { id: "month", label: "30 days" },
 ];
 
-export default function Overview() {
+export default function Overview({ hasClinics = true, loaded = true }) {
+  const nav = useNavigate();
   const [range, setRange] = useState("today");
   const [kpis, setKpis] = useState(null);
   const [trend, setTrend] = useState([]);
   const [appts, setAppts] = useState([]);
 
   useEffect(() => {
+    if (!hasClinics) return;
     api.get(`/dashboard/kpis?range=${range}`).then((r) => setKpis(r.data));
-  }, [range]);
+  }, [range, hasClinics]);
 
   useEffect(() => {
+    if (!hasClinics) return;
     api.get(`/dashboard/revenue-trend?days=14`).then((r) => setTrend(r.data));
     api.get(`/dashboard/appointments`).then((r) => setAppts(r.data));
-  }, []);
+  }, [hasClinics]);
+
+  if (loaded && !hasClinics) {
+    return (
+      <>
+        <Topbar title="Welcome to Aurora." subtitle="One last step before your numbers come alive." />
+        <div className="px-6 lg:px-10 py-10">
+          <div data-testid="overview-empty" className="bg-white rounded-3xl border border-dashed border-[#D4A373]/60 p-12 lg:p-16 text-center max-w-2xl mx-auto relative overflow-hidden">
+            <div aria-hidden className="absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full opacity-50 pointer-events-none"
+                 style={{ background: "radial-gradient(closest-side, rgba(212,163,115,0.22), transparent 70%)" }} />
+            <div className="relative">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-[#023020] text-white grid place-items-center">
+                <Building2 className="w-6 h-6" strokeWidth={1.5} />
+              </div>
+              <h2 className="font-display mt-6 text-3xl font-medium text-[#023020]">Add your first clinic to begin.</h2>
+              <p className="mt-3 text-[#023020]/65 max-w-md mx-auto leading-relaxed">
+                Aurora unlocks your dashboards — revenue, appointments, no-shows and A/R — the
+                moment you connect a clinic.
+              </p>
+              <Button
+                onClick={() => nav("/dashboard/clinics")}
+                data-testid="overview-add-clinic"
+                className="mt-7 h-12 rounded-full bg-[#023020] hover:bg-[#023020]/90 text-white px-6 font-medium shadow-sm hover:shadow-md transition-all"
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                Add my first clinic
+              </Button>
+              <p className="mt-4 text-xs text-[#023020]/55">It takes about a minute.</p>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

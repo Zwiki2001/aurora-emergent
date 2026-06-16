@@ -1,8 +1,19 @@
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const TOKEN_KEY = "aurora_token";
 
 export const api = axios.create({ baseURL: API });
+
+// Inherit auth token like the global axios interceptor (separate instance, separate interceptors)
+api.interceptors.request.use((cfg) => {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (t && !cfg.headers?.Authorization) {
+    cfg.headers = cfg.headers || {};
+    cfg.headers.Authorization = `Bearer ${t}`;
+  }
+  return cfg;
+});
 
 export const fmtMoney = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
