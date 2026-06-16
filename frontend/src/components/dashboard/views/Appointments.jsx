@@ -1,9 +1,22 @@
 import React, { useEffect, useState } from "react";
-import Topbar from "@/components/dashboard/Topbar";
-import { api, fmtMoney, StatusPill } from "@/components/dashboard/utils";
-import { MessageCircle, Check } from "lucide-react";
+import axios from "axios";
 import { toast } from "sonner";
+import Topbar from "@/components/dashboard/Topbar";
+import { fmtMoney, StatusPill } from "@/components/dashboard/utils";
+import { MessageCircle, Check, Plus, Trash2, CalendarPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { useClinics } from "@/pages/Dashboard";
 
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "confirmed", label: "Confirmed" },
@@ -12,35 +25,110 @@ const FILTERS = [
   { id: "no-show", label: "No-show" },
   { id: "cancelled", label: "Cancelled" },
 ];
+const PROCEDURES = [
+  "Cleaning", "Filling", "Crown", "Root Canal", "Extraction",
+  "Whitening", "Implant Consult", "Ortho Check-up",
+];
+
+function dayString(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultStart() {
+  const d = new Date();
+  d.setMinutes(0, 0, 0);
+  d.setHours(d.getHours() + 1);
+  return d.toISOString().slice(0, 16);
+}
 
 export default function Appointments() {
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("all");
   const [day, setDay] = useState("today");
+  const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const { clinics } = useClinics();
   const [sent, setSent] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem("aurora-wa-sent") || "[]")); }
     catch { return new Set(); }
   });
 
-  const sendWhatsApp = (appt) => {
-    if (sent.has(appt.id)) return;
-    const next = new Set(sent);
-    next.add(appt.id);
-    setSent(next);
-    localStorage.setItem("aurora-wa-sent", JSON.stringify(Array.from(next)));
-    toast.success(`WhatsApp confirmation sent to ${appt.patient}.`, {
-      description: `${appt.procedure} · ${appt.provider_name} · ${new Date(appt.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-    });
+  const [form, setForm] = useState({
+    patient_name: "", patient_email: "", patient_phone: "",
+    clinic_id: "", provider_name: "", procedure: "Cleaning", price: 120,
+    start: defaultStart(), duration_min: 30, status: "confirmed", notes: "",
+  });
+
+  const dayOffset = { yesterday: -1, today: 0, tomorrow: 1 }[day];
+  const onDate = dayString(dayOffset);
+
+  const load = async () => {
+    try {
+      const { data } = await axios.get(`${API}/dashboard/appointments?d=${onDate}`);
+      setItems(data);
+    } catch {
+      setItems([]);
+    }
   };
 
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [day]);
+
   useEffect(() => {
-    const today = new Date();
-    const targetDate = new Date(today);
-    if (day === "tomorrow") targetDate.setDate(today.getDate() + 1);
-    if (day === "yesterday") targetDate.setDate(today.getDate() - 1);
-    const dStr = targetDate.toISOString().slice(0, 10);
-    api.get(`/dashboard/appointments?d=${dStr}`).then((r) => setItems(r.data));
-  }, [day]);
+    if (clinics.length && !form.clinic_id) {
+      setForm((s) => ({ ...s, clinic_id: clinics[0].id }));
+    }
+  }, [clinics, form.clinic_id]);
+
+  const sendWhatsApp = (a) => {
+    if (sent.has(a.id)) return;
+    const n = new Set(sent); n.add(a.id); setSent(n);
+    localStorage.setItem("aurora-wa-sent", JSON.stringify([...n]));
+    toast.success(`WhatsApp confirmation sent to ${a.patient_name || a.patient}.`);
+  };
+
+  const handle = (k) => (e) => setForm((s) => ({ ...s, [k]: e?.target?.value ?? e }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.patient_name.trim() || !form.clinic_id || !form.provider_name.trim()) {
+      toast.error("Patient, clinic and provider are required.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await axios.post(`${API}/workspace/appointments`, {
+        ...form,
+        price: Number(form.price) || 0,
+        duration_min: Number(form.duration_min) || 30,
+        start: new Date(form.start).toISOString(),
+      });
+      toast.success("Appointment created. Notification sent.");
+      setOpen(false);
+      setForm((s) => ({
+        ...s,
+        patient_name: "", patient_email: "", patient_phone: "",
+        notes: "", start: defaultStart(),
+      }));
+      load();
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Could not create appointment.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const remove = async (a) => {
+    if (!window.confirm(`Remove appointment for ${a.patient_name}?`)) return;
+    try {
+      await axios.delete(`${API}/workspace/appointments/${a.id}`);
+      toast.success("Appointment removed.");
+      load();
+    } catch {
+      toast.error("Could not remove appointment.");
+    }
+  };
 
   const filtered = filter === "all" ? items : items.filter((i) => i.status === filter);
 
@@ -48,113 +136,217 @@ export default function Appointments() {
     <>
       <Topbar
         title="Appointments"
-        subtitle="Schedule across all clinics and providers."
+        subtitle="Your schedule across all clinics."
         right={
-          <div className="flex flex-wrap items-center gap-3">
-            <div data-testid="day-switcher" className="inline-flex bg-white border border-[#E5E7E2] rounded-full p-1">
-              {[
-                { id: "yesterday", label: "Yesterday" },
-                { id: "today", label: "Today" },
-                { id: "tomorrow", label: "Tomorrow" },
-              ].map((d) => (
-                <button
-                  key={d.id}
-                  data-testid={`day-${d.id}`}
-                  onClick={() => setDay(d.id)}
-                  className={`px-4 h-8 rounded-full text-xs font-medium transition ${
-                    day === d.id ? "bg-[#023020] text-white" : "text-[#023020]/70 hover:text-[#023020]"
-                  }`}
-                >
-                  {d.label}
-                </button>
-              ))}
+          <div className="flex flex-wrap items-center justify-between gap-3 w-full">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex bg-white border border-[#E5E7E2] rounded-full p-1">
+                {[{ id: "yesterday", label: "Yesterday" }, { id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }].map((d) => (
+                  <button
+                    key={d.id} data-testid={`day-${d.id}`} onClick={() => setDay(d.id)}
+                    className={`px-4 h-8 rounded-full text-xs font-medium transition ${
+                      day === d.id ? "bg-[#023020] text-white" : "text-[#023020]/70 hover:text-[#023020]"
+                    }`}
+                  >{d.label}</button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id} data-testid={`filter-${f.id}`} onClick={() => setFilter(f.id)}
+                    className={`px-3 h-8 rounded-full text-xs font-medium border transition ${
+                      filter === f.id ? "bg-[#023020] text-white border-[#023020]"
+                        : "bg-white text-[#023020]/70 border-[#E5E7E2] hover:border-[#D4A373]"
+                    }`}
+                  >{f.label}</button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  data-testid={`filter-${f.id}`}
-                  onClick={() => setFilter(f.id)}
-                  className={`px-3 h-8 rounded-full text-xs font-medium border transition ${
-                    filter === f.id
-                      ? "bg-[#023020] text-white border-[#023020]"
-                      : "bg-white text-[#023020]/70 border-[#E5E7E2] hover:border-[#D4A373]"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Button
+              data-testid="add-appointment-btn"
+              onClick={() => setOpen(true)}
+              className="rounded-full bg-[#023020] hover:bg-[#023020]/90 text-white h-10 px-5 font-medium"
+            >
+              <Plus className="w-4 h-4 mr-1.5" /> Add appointment
+            </Button>
           </div>
         }
       />
 
       <div className="px-6 lg:px-10 py-8">
-        <div data-testid="appointments-table" className="bg-white rounded-2xl border border-[#E5E7E2] overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="text-[10px] uppercase tracking-wider text-[#023020]/55 bg-[#FBFBF9]">
-              <tr>
-                <th className="text-left font-medium px-6 py-3">Time</th>
-                <th className="text-left font-medium px-3 py-3">Patient</th>
-                <th className="text-left font-medium px-3 py-3 hidden md:table-cell">Procedure</th>
-                <th className="text-left font-medium px-3 py-3 hidden lg:table-cell">Provider</th>
-                <th className="text-left font-medium px-3 py-3 hidden lg:table-cell">Clinic</th>
-                <th className="text-left font-medium px-3 py-3">Price</th>
-                <th className="text-left font-medium px-6 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E7E2]">
-              {filtered.map((a) => (
-                <tr key={a.id} data-testid={`appt-${a.id}`} className="hover:bg-[#FBFBF9]">
-                  <td className="px-6 py-4 tabular-nums text-[#023020]/85">
-                    {new Date(a.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
-                  </td>
-                  <td className="px-3 py-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-full bg-[#D4A373]/20 grid place-items-center text-[10px] font-semibold text-[#9C7240]">
-                        {a.patient.split(" ").map((p) => p[0]).join("").slice(0, 2)}
-                      </span>
-                      <span className="font-medium text-[#023020]">{a.patient}</span>
-                    </div>
-                  </td>
-                  <td className="px-3 py-4 text-[#023020]/80 hidden md:table-cell">{a.procedure}</td>
-                  <td className="px-3 py-4 text-[#023020]/80 hidden lg:table-cell">{a.provider_name}</td>
-                  <td className="px-3 py-4 text-[#023020]/65 hidden lg:table-cell">{a.clinic_name}</td>
-                  <td className="px-3 py-4 tabular-nums text-[#023020] font-medium">{fmtMoney(a.price)}</td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <StatusPill status={a.status} />
-                      {a.status === "confirmed" && (
-                        <button
-                          data-testid={`wa-send-${a.id}`}
-                          onClick={() => sendWhatsApp(a)}
-                          aria-label="Send WhatsApp confirmation"
-                          title={sent.has(a.id) ? "WhatsApp sent" : "Send WhatsApp confirmation"}
-                          className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-[10px] font-medium border transition-all ${
-                            sent.has(a.id)
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default"
-                              : "bg-white text-[#1f6e4a] border-[#1f6e4a]/30 hover:bg-[#1f6e4a]/5 hover:border-[#1f6e4a]"
-                          }`}
-                        >
-                          {sent.has(a.id) ? (
-                            <><Check className="w-3 h-3" /> Sent</>
-                          ) : (
-                            <><MessageCircle className="w-3 h-3" /> WhatsApp</>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </td>
+        {items.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-dashed border-[#D4A373]/60 p-12 text-center max-w-2xl mx-auto">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-[#023020] text-white grid place-items-center">
+              <CalendarPlus className="w-6 h-6" strokeWidth={1.5} />
+            </div>
+            <h2 className="font-display mt-6 text-2xl font-medium text-[#023020]">No appointments {day === "today" ? "today" : day}.</h2>
+            <p className="mt-2 text-[#023020]/65">Schedule your first one — Aurora notifies you in the bell, by email and by WhatsApp.</p>
+            <Button onClick={() => setOpen(true)} className="mt-6 rounded-full bg-[#023020] hover:bg-[#023020]/90 text-white h-11 px-6">
+              <Plus className="w-4 h-4 mr-1.5" /> Add appointment
+            </Button>
+          </div>
+        ) : (
+          <div data-testid="appointments-table" className="bg-white rounded-2xl border border-[#E5E7E2] overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="text-[10px] uppercase tracking-wider text-[#023020]/55 bg-[#FBFBF9]">
+                <tr>
+                  <th className="text-left font-medium px-6 py-3">Time</th>
+                  <th className="text-left font-medium px-3 py-3">Patient</th>
+                  <th className="text-left font-medium px-3 py-3 hidden md:table-cell">Procedure</th>
+                  <th className="text-left font-medium px-3 py-3 hidden lg:table-cell">Provider</th>
+                  <th className="text-left font-medium px-3 py-3 hidden lg:table-cell">Clinic</th>
+                  <th className="text-left font-medium px-3 py-3">Price</th>
+                  <th className="text-left font-medium px-6 py-3">Status</th>
+                  <th className="px-2" />
                 </tr>
-              ))}
-              {filtered.length === 0 && (
-                <tr><td colSpan={7} className="px-6 py-12 text-center text-sm text-[#023020]/55">No appointments match this filter.</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-3 text-xs text-[#023020]/55">{filtered.length} of {items.length} appointments shown.</p>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7E2]">
+                {filtered.map((a) => (
+                  <tr key={a.id} data-testid={`appt-${a.id}`} className="hover:bg-[#FBFBF9] group">
+                    <td className="px-6 py-4 tabular-nums text-[#023020]/85">
+                      {new Date(a.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
+                    </td>
+                    <td className="px-3 py-4 font-medium text-[#023020]">{a.patient_name || a.patient}</td>
+                    <td className="px-3 py-4 text-[#023020]/80 hidden md:table-cell">{a.procedure}</td>
+                    <td className="px-3 py-4 text-[#023020]/80 hidden lg:table-cell">{a.provider_name}</td>
+                    <td className="px-3 py-4 text-[#023020]/65 hidden lg:table-cell">{a.clinic_name}</td>
+                    <td className="px-3 py-4 tabular-nums text-[#023020] font-medium">{fmtMoney(a.price)}</td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <StatusPill status={a.status} />
+                        {a.status === "confirmed" && (
+                          <button
+                            data-testid={`wa-${a.id}`}
+                            onClick={() => sendWhatsApp(a)}
+                            className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-[10px] font-medium border transition ${
+                              sent.has(a.id) ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-white text-[#1f6e4a] border-[#1f6e4a]/30 hover:bg-[#1f6e4a]/5"
+                            }`}
+                          >
+                            {sent.has(a.id) ? <><Check className="w-3 h-3" /> Sent</> : <><MessageCircle className="w-3 h-3" /> WhatsApp</>}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-2 py-4">
+                      <button
+                        aria-label="Delete"
+                        onClick={() => remove(a)}
+                        className="opacity-0 group-hover:opacity-100 text-[#023020]/45 hover:text-rose-600 transition"
+                      ><Trash2 className="w-4 h-4" /></button>
+                    </td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && (
+                  <tr><td colSpan={8} className="px-6 py-12 text-center text-sm text-[#023020]/55">No matches for that filter.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent data-testid="appt-dialog" className="bg-white border border-[#E5E7E2] rounded-3xl p-8 max-w-lg">
+          <DialogHeader>
+            <span className="text-[10px] tracking-[0.22em] uppercase font-bold text-[#D4A373]">New appointment</span>
+            <DialogTitle className="font-display text-2xl font-medium text-[#023020] mt-1">Schedule a visit</DialogTitle>
+            <DialogDescription className="text-[#023020]/65">
+              You&apos;ll be notified in the portal{form.patient_email ? ", by email" : ""}{form.patient_phone ? " and on WhatsApp" : ""}.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} className="space-y-3 mt-2">
+            {clinics.length === 0 && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs px-3 py-2">
+                Please add a clinic first before scheduling.
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Patient" required>
+                <Input data-testid="appt-patient" required value={form.patient_name}
+                  onChange={handle("patient_name")} placeholder="Sara R."
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11" />
+              </Field>
+              <Field label="Clinic" required>
+                <Select value={form.clinic_id} onValueChange={(v) => setForm((s) => ({ ...s, clinic_id: v }))}>
+                  <SelectTrigger data-testid="appt-clinic" className="bg-[#FBFBF9] border-[#E5E7E2] rounded-xl h-11">
+                    <SelectValue placeholder="Select clinic" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clinics.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Patient email">
+                <Input data-testid="appt-email" type="email" value={form.patient_email}
+                  onChange={handle("patient_email")} placeholder="sara@email.com"
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11" />
+              </Field>
+              <Field label="WhatsApp phone">
+                <Input data-testid="appt-phone" value={form.patient_phone}
+                  onChange={handle("patient_phone")} placeholder="+31 6 12345678"
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11" />
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Provider" required>
+                <Input data-testid="appt-provider" required value={form.provider_name}
+                  onChange={handle("provider_name")} placeholder="Dr. Patel"
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11" />
+              </Field>
+              <Field label="Procedure">
+                <Select value={form.procedure} onValueChange={(v) => setForm((s) => ({ ...s, procedure: v }))}>
+                  <SelectTrigger className="bg-[#FBFBF9] border-[#E5E7E2] rounded-xl h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROCEDURES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label="When" required>
+                <Input data-testid="appt-start" type="datetime-local" required value={form.start}
+                  onChange={handle("start")}
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11" />
+              </Field>
+              <Field label="Duration (min)">
+                <Input data-testid="appt-duration" type="number" min={5} max={480} value={form.duration_min}
+                  onChange={handle("duration_min")}
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11 tabular-nums" />
+              </Field>
+              <Field label="Price (€)">
+                <Input data-testid="appt-price" type="number" min={0} step={10} value={form.price}
+                  onChange={handle("price")}
+                  className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl h-11 tabular-nums" />
+              </Field>
+            </div>
+            <Field label="Notes (optional)">
+              <Textarea data-testid="appt-notes" rows={2} value={form.notes}
+                onChange={handle("notes")} placeholder="Pre-meds, preferences, special instructions…"
+                className="bg-[#FBFBF9] border-[#E5E7E2] focus-visible:ring-[#D4A373] rounded-xl resize-none" />
+            </Field>
+            <Button type="submit" data-testid="appt-submit" disabled={submitting || clinics.length === 0}
+              className="w-full h-12 rounded-full bg-[#023020] hover:bg-[#023020]/90 text-white font-medium">
+              {submitting ? "Saving…" : "Schedule appointment"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
+  );
+}
+
+function Field({ label, required, children }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="text-xs uppercase tracking-wider text-[#023020]/70">
+        {label}{required && <span className="text-[#D4A373] ml-0.5">*</span>}
+      </Label>
+      {children}
+    </div>
   );
 }
