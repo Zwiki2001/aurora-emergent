@@ -4,6 +4,7 @@ import Hero from "@/components/aurora/Hero";
 import SocialProof from "@/components/aurora/SocialProof";
 import Problem from "@/components/aurora/Problem";
 import Solution from "@/components/aurora/Solution";
+import RoiCalculator from "@/components/aurora/RoiCalculator";
 import Features from "@/components/aurora/Features";
 import HowItWorks from "@/components/aurora/HowItWorks";
 import Pricing from "@/components/aurora/Pricing";
@@ -22,6 +23,7 @@ export default function Landing() {
           <SocialProof />
           <Problem />
           <Solution />
+          <RoiCalculator />
           <Features />
           <HowItWorks />
           <Pricing />
