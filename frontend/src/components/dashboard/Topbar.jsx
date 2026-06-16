@@ -1,6 +1,7 @@
 import React from "react";
-import { Search, Bell, ChevronDown } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
+import NotificationBell from "@/components/dashboard/NotificationBell";
 
 export default function Topbar({ title, subtitle, right }) {
   const { user } = useAuth();
@@ -27,10 +28,7 @@ export default function Topbar({ title, subtitle, right }) {
             />
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#FBFBF9] border border-[#E5E7E2] text-[#023020]/55 font-medium">⌘K</span>
           </div>
-          <button className="relative w-10 h-10 rounded-full bg-white border border-[#E5E7E2] hover:border-[#D4A373] grid place-items-center transition-colors">
-            <Bell className="w-4 h-4 text-[#023020]" />
-            <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full bg-[#D4A373]" />
-          </button>
+          <NotificationBell />
           <button data-testid="topbar-user" className="flex items-center gap-2 h-10 px-2.5 rounded-full bg-white border border-[#E5E7E2] hover:border-[#D4A373] transition-colors">
             <span className="w-7 h-7 rounded-full bg-[#D4A373]/25 grid place-items-center text-[10px] font-bold text-[#9C7240]">{initials}</span>
             <span className="hidden sm:inline text-sm font-medium text-[#023020]">{name}</span>

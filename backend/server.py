@@ -17,6 +17,7 @@ from datetime import datetime, timezone, date, timedelta
 import data as mock
 from auth import build_router, seed_admin, ensure_indexes
 from invoice_pdf import render_invoice_pdf
+from assistant import build_assistant_router
 from fastapi.responses import Response
 
 
@@ -33,6 +34,7 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 auth_router, clinic_router, current_user = build_router(get_db)
+assistant_router = build_assistant_router(current_user)
 
 
 # -------- Lead models --------
@@ -180,9 +182,61 @@ async def get_meta(user: dict = Depends(current_user)):
     }
 
 
+@api_router.get("/notifications")
+async def list_notifications(user: dict = Depends(current_user)):
+    """Recent activity for the topbar bell:
+    - New bookings (next/today's appointments not yet completed)
+    - Lead signups (especially when someone picks a pricing plan)
+    """
+    now = datetime.now(timezone.utc)
+    items = []
+
+    # Today's upcoming/new bookings
+    today_appts = mock.appointments_for_date(date.today())
+    for a in today_appts:
+        if a["status"] in ("confirmed", "checked-in"):
+            items.append({
+                "id": f"book-{a['id']}",
+                "type": "booking",
+                "title": f"New booking · {a['patient']}",
+                "body": f"{a['procedure']} with {a['provider_name']} at {a['start'][11:16]}",
+                "created_at": a["start"],
+                "unread": True,
+                "icon": "calendar",
+            })
+
+    # Leads (with extra emphasis when a plan was picked)
+    lead_docs = await db.leads.find({}, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
+    for ld in lead_docs:
+        title = "New lead"
+        body = f"{ld.get('name','someone')} · {ld.get('email','')}"
+        if ld.get("plan"):
+            title = f"💎 Plan selected · {ld['plan']}"
+            body = f"{ld.get('name','someone')} chose {ld['plan']}"
+        elif ld.get("intent") == "demo":
+            title = "Demo requested"
+        items.append({
+            "id": f"lead-{ld['id']}",
+            "type": "lead-plan" if ld.get("plan") else "lead",
+            "title": title,
+            "body": body,
+            "created_at": ld.get("created_at", now.isoformat()),
+            "unread": True,
+            "icon": "user-plus",
+            "plan": ld.get("plan"),
+            "intent": ld.get("intent"),
+        })
+
+    items.sort(key=lambda x: x["created_at"], reverse=True)
+    items = items[:15]
+    unread_count = sum(1 for i in items if i["unread"])
+    return {"items": items, "unread": unread_count}
+
+
 app.include_router(api_router)
 app.include_router(auth_router)
 app.include_router(clinic_router)
+app.include_router(assistant_router)
 
 app.add_middleware(
     CORSMiddleware,

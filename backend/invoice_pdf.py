@@ -4,14 +4,18 @@ Brand palette: dark green #023020, pale gold #D4A373, off-white #FBFBF9.
 from __future__ import annotations
 from io import BytesIO
 from typing import Dict, Any
+from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Table, TableStyle, Paragraph, Spacer, Frame, KeepInFrame
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+
+LOGO_PATH = Path("/app/frontend/public/brand/logo-mark.png")
 
 GREEN = colors.HexColor("#023020")
 GOLD = colors.HexColor("#D4A373")
@@ -27,6 +31,16 @@ def _fmt_money(amount: float, currency: str = "EUR") -> str:
     return f"{sym} {amount:,.2f}"
 
 
+def _draw_fallback_mark(c, M, y):
+    c.setFillColor(GREEN)
+    c.circle(M + 5 * mm, y - 5 * mm, 5 * mm, stroke=0, fill=1)
+    c.setFillColor(GOLD)
+    c.circle(M + 5 * mm, y - 5 * mm, 1.4 * mm, stroke=0, fill=1)
+    c.setFillColor(INK)
+    c.setFont("Helvetica-Bold", 18)
+    c.drawString(M + 13 * mm, y - 7 * mm, "Aurora")
+
+
 def render_invoice_pdf(inv: Dict[str, Any]) -> bytes:
     buf = BytesIO()
     page_w, page_h = A4
@@ -37,13 +51,21 @@ def render_invoice_pdf(inv: Dict[str, Any]) -> bytes:
     y = page_h - M
 
     # ---------- Brand mark + word ----------
-    c.setFillColor(GREEN)
-    c.circle(M + 5 * mm, y - 5 * mm, 5 * mm, stroke=0, fill=1)
-    c.setFillColor(GOLD)
-    c.circle(M + 5 * mm, y - 5 * mm, 1.4 * mm, stroke=0, fill=1)
-    c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", 18)
-    c.drawString(M + 13 * mm, y - 7 * mm, "Aurora")
+    if LOGO_PATH.exists():
+        try:
+            c.drawImage(
+                ImageReader(str(LOGO_PATH)),
+                M, y - 18 * mm,
+                width=18 * mm, height=18 * mm,
+                preserveAspectRatio=True, mask="auto",
+            )
+            c.setFillColor(INK)
+            c.setFont("Helvetica-Bold", 20)
+            c.drawString(M + 22 * mm, y - 11 * mm, "Aurora")
+        except Exception:
+            _draw_fallback_mark(c, M, y)
+    else:
+        _draw_fallback_mark(c, M, y)
 
     # Invoice label (top right)
     c.setFillColor(GOLD)

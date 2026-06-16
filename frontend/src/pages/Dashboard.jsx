@@ -10,6 +10,7 @@ import Invoices from "@/components/dashboard/views/Invoices";
 import InvoiceDetail from "@/components/dashboard/views/InvoiceDetail";
 import Clinics from "@/components/dashboard/views/Clinics";
 import DemoLeadPrompt from "@/components/dashboard/DemoLeadPrompt";
+import AssistantWidget from "@/components/dashboard/AssistantWidget";
 import { LeadDialogProvider } from "@/components/aurora/LeadDialog";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -58,6 +59,7 @@ export default function Dashboard() {
             </Routes>
           </main>
           <DemoLeadPrompt />
+          <AssistantWidget />
         </div>
       </ClinicsContext.Provider>
     </LeadDialogProvider>

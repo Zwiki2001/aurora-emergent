@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import Topbar from "@/components/dashboard/Topbar";
 import { api, fmtMoney, StatusPill } from "@/components/dashboard/utils";
+import { MessageCircle, Check } from "lucide-react";
+import { toast } from "sonner";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -15,6 +17,21 @@ export default function Appointments() {
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("all");
   const [day, setDay] = useState("today");
+  const [sent, setSent] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem("aurora-wa-sent") || "[]")); }
+    catch { return new Set(); }
+  });
+
+  const sendWhatsApp = (appt) => {
+    if (sent.has(appt.id)) return;
+    const next = new Set(sent);
+    next.add(appt.id);
+    setSent(next);
+    localStorage.setItem("aurora-wa-sent", JSON.stringify(Array.from(next)));
+    toast.success(`WhatsApp confirmation sent to ${appt.patient}.`, {
+      description: `${appt.procedure} · ${appt.provider_name} · ${new Date(appt.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+    });
+  };
 
   useEffect(() => {
     const today = new Date();
@@ -104,7 +121,30 @@ export default function Appointments() {
                   <td className="px-3 py-4 text-[#023020]/80 hidden lg:table-cell">{a.provider_name}</td>
                   <td className="px-3 py-4 text-[#023020]/65 hidden lg:table-cell">{a.clinic_name}</td>
                   <td className="px-3 py-4 tabular-nums text-[#023020] font-medium">{fmtMoney(a.price)}</td>
-                  <td className="px-6 py-4"><StatusPill status={a.status} /></td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      <StatusPill status={a.status} />
+                      {a.status === "confirmed" && (
+                        <button
+                          data-testid={`wa-send-${a.id}`}
+                          onClick={() => sendWhatsApp(a)}
+                          aria-label="Send WhatsApp confirmation"
+                          title={sent.has(a.id) ? "WhatsApp sent" : "Send WhatsApp confirmation"}
+                          className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-[10px] font-medium border transition-all ${
+                            sent.has(a.id)
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default"
+                              : "bg-white text-[#1f6e4a] border-[#1f6e4a]/30 hover:bg-[#1f6e4a]/5 hover:border-[#1f6e4a]"
+                          }`}
+                        >
+                          {sent.has(a.id) ? (
+                            <><Check className="w-3 h-3" /> Sent</>
+                          ) : (
+                            <><MessageCircle className="w-3 h-3" /> WhatsApp</>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
