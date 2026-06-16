@@ -103,7 +103,10 @@ async def get_providers_perf():
 
 @api_router.get("/dashboard/appointments")
 async def get_appointments(d: Optional[str] = None):
-    target = date.fromisoformat(d) if d else date.today()
+    try:
+        target = date.fromisoformat(d) if d else date.today()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid date format. Expected YYYY-MM-DD.") from exc
     return mock.appointments_for_date(target)
 
 

@@ -104,7 +104,7 @@ export default function Overview() {
               </div>
             </div>
             <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer key={`trend-${trend.length}`} width="100%" height="100%">
                 <AreaChart data={trend} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="gBilled" x1="0" x2="0" y1="0" y2="1">
