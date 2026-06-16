@@ -39,6 +39,22 @@ axios.interceptors.request.use((cfg) => {
   return cfg;
 });
 
+// Auto-logout on any 401 from our backend so the app self-heals after a stale token
+axios.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (err?.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      // Only redirect from app routes — don't bounce away from /login or /signup itself
+      const path = window.location.pathname;
+      if (!path.startsWith("/login") && !path.startsWith("/signup")) {
+        window.location.replace("/login");
+      }
+    }
+    return Promise.reject(err);
+  }
+);
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState("loading");

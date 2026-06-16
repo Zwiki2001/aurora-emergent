@@ -15,6 +15,21 @@ api.interceptors.request.use((cfg) => {
   return cfg;
 });
 
+// Mirror the global 401-auto-logout interceptor on this instance too
+api.interceptors.response.use(
+  (r) => r,
+  (err) => {
+    if (err?.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      const path = window.location.pathname;
+      if (!path.startsWith("/login") && !path.startsWith("/signup")) {
+        window.location.replace("/login");
+      }
+    }
+    return Promise.reject(err);
+  }
+);
+
 export const fmtMoney = (n) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
