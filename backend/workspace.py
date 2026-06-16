@@ -167,9 +167,11 @@ def build_workspace_router(get_db, current_user):
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         await db.appointments.insert_one(doc)
+        doc.pop("_id", None)
         # Auto-create a pending invoice when completed at creation time
         if doc["status"] == "completed" and doc["price"] > 0:
             await _ensure_invoice(db, doc)
+            doc.pop("_id", None)
         # Notification
         time_str = payload.start.strftime("%a %b %d · %H:%M")
         await _emit_notification(
