@@ -204,16 +204,19 @@ export default function Overview({ hasClinics = true, loaded = true }) {
             </a>
           </div>
           <ul className="divide-y divide-[#E5E7E2]">
-            {appts.slice(0, 8).map((a) => (
+            {appts.slice(0, 8).map((a) => {
+              const name = a.patient_name || a.patient || "Patient";
+              const initials = name.split(" ").map((p) => p[0]).filter(Boolean).join("").slice(0, 2).toUpperCase();
+              return (
               <li key={a.id} data-testid={`appt-row-${a.id}`} className="px-6 py-4 flex items-center gap-4 hover:bg-[#FBFBF9] transition-colors">
                 <div className="w-16 text-sm tabular-nums text-[#023020]/75 font-medium">
                   {new Date(a.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
                 </div>
                 <span className="w-9 h-9 rounded-full bg-[#D4A373]/20 grid place-items-center text-[11px] font-semibold text-[#9C7240]">
-                  {a.patient.split(" ").map((p) => p[0]).join("").slice(0, 2)}
+                  {initials}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-[#023020] truncate">{a.patient}</div>
+                  <div className="text-sm font-medium text-[#023020] truncate">{name}</div>
                   <div className="text-xs text-[#023020]/55 truncate">
                     {a.procedure} · {a.provider_name} · {a.clinic_name}
                   </div>
@@ -221,7 +224,8 @@ export default function Overview({ hasClinics = true, loaded = true }) {
                 <div className="hidden sm:block text-sm font-medium text-[#023020] tabular-nums">{fmtMoney(a.price)}</div>
                 <StatusPill status={a.status} />
               </li>
-            ))}
+              );
+            })}
             {appts.length === 0 && (
               <li className="px-6 py-10 text-center text-sm text-[#023020]/55">No appointments scheduled.</li>
             )}
