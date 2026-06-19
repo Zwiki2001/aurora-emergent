@@ -46,7 +46,8 @@ function defaultStart() {
 export default function Appointments() {
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("all");
-  const [day, setDay] = useState("today");
+  const [range, setRange] = useState("today");
+  const [customDate, setCustomDate] = useState(new Date().toISOString().slice(0, 10));
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const { clinics } = useClinics();
@@ -61,19 +62,30 @@ export default function Appointments() {
     start: defaultStart(), duration_min: 30, status: "confirmed", notes: "",
   });
 
-  const dayOffset = { yesterday: -1, today: 0, tomorrow: 1 }[day];
-  const onDate = dayString(dayOffset);
+  const rangeWindow = (() => {
+    const today = new Date();
+    const iso = (d) => d.toISOString().slice(0, 10);
+    if (range === "yesterday") { const d = new Date(today); d.setDate(d.getDate() - 1); return { from: iso(d), to: iso(d), label: "Yesterday" }; }
+    if (range === "today")     return { from: iso(today), to: iso(today), label: "Today" };
+    if (range === "tomorrow")  { const d = new Date(today); d.setDate(d.getDate() + 1); return { from: iso(d), to: iso(d), label: "Tomorrow" }; }
+    if (range === "week")      { const e = new Date(today); e.setDate(e.getDate() + 6); return { from: iso(today), to: iso(e), label: "Next 7 days" }; }
+    if (range === "month")     { const e = new Date(today); e.setDate(e.getDate() + 29); return { from: iso(today), to: iso(e), label: "Next 30 days" }; }
+    if (range === "past")      { const s = new Date(today); s.setDate(s.getDate() - 30); const e = new Date(today); e.setDate(e.getDate() - 1); return { from: iso(s), to: iso(e), label: "Past 30 days" }; }
+    if (range === "custom")    return { from: customDate, to: customDate, label: new Date(customDate).toLocaleDateString([], { weekday:"long", month:"short", day:"numeric" }) };
+    return { from: iso(today), to: iso(today), label: "Today" };
+  })();
 
   const load = async () => {
     try {
-      const { data } = await axios.get(`${API}/dashboard/appointments?d=${onDate}`);
+      const q = new URLSearchParams({ from_date: rangeWindow.from, to_date: rangeWindow.to });
+      const { data } = await axios.get(`${API}/workspace/appointments?${q}`);
       setItems(data);
     } catch {
       setItems([]);
     }
   };
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [day]);
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [range, customDate]);
 
   useEffect(() => {
     if (clinics.length && !form.clinic_id) {
@@ -140,15 +152,38 @@ export default function Appointments() {
         right={
           <div className="flex flex-wrap items-center justify-between gap-3 w-full">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex bg-white border border-[#E5E7E2] rounded-full p-1">
-                {[{ id: "yesterday", label: "Yesterday" }, { id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }].map((d) => (
+              <div className="inline-flex flex-wrap bg-white border border-[#E5E7E2] rounded-full p-1">
+                {[
+                  { id: "yesterday", label: "Yesterday" },
+                  { id: "today", label: "Today" },
+                  { id: "tomorrow", label: "Tomorrow" },
+                  { id: "week", label: "Next 7d" },
+                  { id: "month", label: "Next 30d" },
+                  { id: "past", label: "Past 30d" },
+                ].map((r) => (
                   <button
-                    key={d.id} data-testid={`day-${d.id}`} onClick={() => setDay(d.id)}
-                    className={`px-4 h-8 rounded-full text-xs font-medium transition ${
-                      day === d.id ? "bg-[#023020] text-white" : "text-[#023020]/70 hover:text-[#023020]"
+                    key={r.id} data-testid={`range-${r.id}`} onClick={() => setRange(r.id)}
+                    className={`px-3 h-8 rounded-full text-xs font-medium transition ${
+                      range === r.id ? "bg-[#023020] text-white" : "text-[#023020]/70 hover:text-[#023020]"
                     }`}
-                  >{d.label}</button>
+                  >{r.label}</button>
                 ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  data-testid="range-custom"
+                  onClick={() => setRange("custom")}
+                  className={`px-3 h-8 rounded-full text-xs font-medium border transition ${
+                    range === "custom" ? "bg-[#023020] text-white border-[#023020]"
+                      : "bg-white text-[#023020]/70 border-[#E5E7E2] hover:border-[#D4A373]"
+                  }`}
+                >Pick date</button>
+                <Input
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => { setCustomDate(e.target.value); setRange("custom"); }}
+                  className="bg-white border-[#E5E7E2] rounded-full h-8 px-3 text-xs tabular-nums w-[150px]"
+                />
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {FILTERS.map((f) => (
@@ -179,7 +214,7 @@ export default function Appointments() {
             <div className="mx-auto w-14 h-14 rounded-2xl bg-[#023020] text-white grid place-items-center">
               <CalendarPlus className="w-6 h-6" strokeWidth={1.5} />
             </div>
-            <h2 className="font-display mt-6 text-2xl font-medium text-[#023020]">No appointments {day === "today" ? "today" : day}.</h2>
+            <h2 className="font-display mt-6 text-2xl font-medium text-[#023020]">No appointments · {rangeWindow.label}.</h2>
             <p className="mt-2 text-[#023020]/65">Schedule your first one — Aurora notifies you in the bell, by email and by WhatsApp.</p>
             <Button onClick={() => setOpen(true)} className="mt-6 rounded-full bg-[#023020] hover:bg-[#023020]/90 text-white h-11 px-6">
               <Plus className="w-4 h-4 mr-1.5" /> Add appointment
@@ -190,7 +225,8 @@ export default function Appointments() {
             <table className="w-full text-sm">
               <thead className="text-[10px] uppercase tracking-wider text-[#023020]/55 bg-[#FBFBF9]">
                 <tr>
-                  <th className="text-left font-medium px-6 py-3">Time</th>
+                  <th className="text-left font-medium px-6 py-3">Date</th>
+                  <th className="text-left font-medium px-3 py-3">Time</th>
                   <th className="text-left font-medium px-3 py-3">Patient</th>
                   <th className="text-left font-medium px-3 py-3 hidden md:table-cell">Procedure</th>
                   <th className="text-left font-medium px-3 py-3 hidden lg:table-cell">Provider</th>
@@ -203,7 +239,10 @@ export default function Appointments() {
               <tbody className="divide-y divide-[#E5E7E2]">
                 {filtered.map((a) => (
                   <tr key={a.id} data-testid={`appt-${a.id}`} className="hover:bg-[#FBFBF9] group">
-                    <td className="px-6 py-4 tabular-nums text-[#023020]/85">
+                    <td className="px-6 py-4 tabular-nums text-[#023020]/85 whitespace-nowrap">
+                      {new Date(a.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+                    </td>
+                    <td className="px-3 py-4 tabular-nums text-[#023020]/85">
                       {new Date(a.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
                     </td>
                     <td className="px-3 py-4 font-medium text-[#023020]">{a.patient_name || a.patient}</td>
@@ -238,7 +277,7 @@ export default function Appointments() {
                   </tr>
                 ))}
                 {filtered.length === 0 && (
-                  <tr><td colSpan={8} className="px-6 py-12 text-center text-sm text-[#023020]/55">No matches for that filter.</td></tr>
+                  <tr><td colSpan={9} className="px-6 py-12 text-center text-sm text-[#023020]/55">No matches for that filter.</td></tr>
                 )}
               </tbody>
             </table>
