@@ -9,6 +9,7 @@ import Appointments from "@/components/dashboard/views/Appointments";
 import Invoices from "@/components/dashboard/views/Invoices";
 import InvoiceDetail from "@/components/dashboard/views/InvoiceDetail";
 import Clinics from "@/components/dashboard/views/Clinics";
+import Availability from "@/components/dashboard/views/Availability";
 import DemoLeadPrompt from "@/components/dashboard/DemoLeadPrompt";
 import AssistantWidget from "@/components/dashboard/AssistantWidget";
 import { LeadDialogProvider } from "@/components/aurora/LeadDialog";
@@ -56,6 +57,7 @@ export default function Dashboard() {
               <Route path="invoices" element={<GuardedView hasClinics={clinics.length > 0} loaded={loaded}><Invoices /></GuardedView>} />
               <Route path="invoices/:id" element={<GuardedView hasClinics={clinics.length > 0} loaded={loaded}><InvoiceDetail /></GuardedView>} />
               <Route path="clinics" element={<Clinics />} />
+              <Route path="availability" element={<Availability />} />
             </Routes>
           </main>
           <DemoLeadPrompt />

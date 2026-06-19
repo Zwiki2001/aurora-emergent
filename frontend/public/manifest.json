@@ -1,0 +1,24 @@
+{
+  "short_name": "Aurora",
+  "name": "Aurora · Dental Clinic Booking",
+  "description": "Book your next dental visit in seconds.",
+  "icons": [
+    {
+      "src": "brand/logo-mark.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "brand/logo-transparent.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "/book",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#023020",
+  "background_color": "#FBFBF9",
+  "orientation": "portrait"
+}

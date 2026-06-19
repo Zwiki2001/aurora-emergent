@@ -18,6 +18,7 @@ from auth import build_router, seed_admin, ensure_indexes
 from invoice_pdf import render_invoice_pdf
 from assistant import build_assistant_router
 from workspace import build_workspace_router
+from booking import build_booking_routers
 from fastapi.responses import Response
 
 
@@ -36,6 +37,7 @@ api_router = APIRouter(prefix="/api")
 auth_router, clinic_router, current_user = build_router(get_db)
 assistant_router = build_assistant_router(current_user)
 workspace_router, real_notif_router = build_workspace_router(get_db, current_user)
+slots_router, sched_router, public_router = build_booking_routers(get_db, current_user)
 
 
 # -------- Lead models --------
@@ -308,6 +310,9 @@ app.include_router(clinic_router)
 app.include_router(assistant_router)
 app.include_router(workspace_router)
 app.include_router(real_notif_router)
+app.include_router(slots_router)
+app.include_router(sched_router)
+app.include_router(public_router)
 
 
 app.add_middleware(
@@ -332,6 +337,9 @@ async def on_startup():
     await db.invoices.create_index([("owner_id", 1), ("issued", -1)])
     await db.notifications.create_index([("owner_id", 1), ("created_at", -1)])
     await db.outbox.create_index([("status", 1), ("created_at", 1)])
+    await db.slots.create_index([("owner_id", 1), ("start", 1)])
+    await db.slots.create_index([("clinic_id", 1), ("booked", 1), ("start", 1)])
+    await db.slots.create_index("id", unique=True)
 
 
 @app.on_event("shutdown")

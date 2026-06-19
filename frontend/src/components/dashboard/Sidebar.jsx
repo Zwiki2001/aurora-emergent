@@ -1,7 +1,7 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, Users2, BarChart3, Calendar, Receipt, Building2, Settings, LifeBuoy, LogOut,
+  LayoutDashboard, Users2, BarChart3, Calendar, Receipt, Building2, CalendarClock, Settings, LifeBuoy, LogOut,
 } from "lucide-react";
 import Logo from "@/components/aurora/Logo";
 import { useAuth } from "@/auth/AuthContext";
@@ -77,6 +77,20 @@ export default function Sidebar({ clinicsCount = 0 }) {
               </span>
             </>
           )}
+        </NavLink>
+        <NavLink
+          to="/dashboard/availability"
+          data-testid="nav-availability"
+          className={({ isActive }) =>
+            `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              isActive
+                ? "bg-[#023020] text-white shadow-sm"
+                : "text-[#023020]/75 hover:bg-[#023020]/5 hover:text-[#023020]"
+            }`
+          }
+        >
+          <CalendarClock className="w-4 h-4" strokeWidth={1.75} />
+          <span>Availability</span>
         </NavLink>
       </div>
 
