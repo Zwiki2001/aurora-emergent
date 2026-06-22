@@ -1,0 +1,63 @@
+{
+  "summary": "Frontend-only testing of the /book native-app redesign on desktop (1920x900) and mobile (390x844). All requested user flows (splash, phone frame, search, clinic pick, slot pick, booking submit, success screen, Visits tab persistence, legacy URL redirect, Profile save + pre-fill, bottom tabs) function correctly visually. However, a CRITICAL structural bug was discovered: PhoneFrame renders its `{children}` twice in the DOM (once inside the md:hidden mobile wrapper and once inside the hidden md:flex desktop wrapper), causing every data-testid, every component (AppShell, Splash, StatusBar, BottomTabBar, BookingClinicPicker, etc.) to be mounted twice. This wastes resources (duplicate API polling, duplicate state, duplicate splash timers), breaks automated testing tools (Playwright .fill / .is_visible pick the hidden mobile copy first), and risks subtle state desync between trees.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "PhoneFrame (/app/frontend/src/pages/booking/PhoneFrame.jsx)",
+        "issue": "Renders children twice — both the md:hidden mobile wrapper (lines 21-23) and the hidden md:flex desktop wrapper (lines 26-76) include `{children}`. Verified via DOM counts: clinic-search=2, app-status-bar=2, app-bottom-tabs=2, app-splash=2 on a single page. This means BookingClinicPicker (and every other booking screen) is mounted twice — doubling /api/public/clinics calls, doubling the 30s /api/public/slots polling interval, running 2 Splash setTimeouts, 2 status-bar clock intervals, and duplicating all stateful forms. Hidden tree on desktop receives the first input fills, causing Playwright (and screen readers/keyboard nav) to interact with the wrong copy.",
+        "selector": "data-testid=\"phone-frame-desktop\" wrapper + .md:hidden sibling",
+        "priority": "CRITICAL"
+      },
+      {
+        "component": "PhoneFrame",
+        "issue": "Because of the duplicate mount, Playwright .fill on `[data-testid=\"clinic-search\"]` fails (timeout 30s) — it locks onto the first match which is inside display:none. Same for is_visible on app-splash, status-bar, tabs. Tests must use .nth(1) or :visible to work around it.",
+        "selector": "any data-testid in /book/*",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Network efficiency",
+        "issue": "GET /api/public/clinics and GET /api/public/slots are fired 2x on every booking screen load due to the duplicate component mount. Slot polling (30s interval) also runs 2x. Not a functional break but wasteful and likely flagged by perf review.",
+        "affected_selectors": ["BookingClinicPicker", "BookingClinicPage", "BookingClinicInfo"]
+      }
+    ],
+    "design_issues": []
+  },
+  "verified_working": [
+    "Desktop 1920x900 shows phone mockup (right) + marketing copy (left) with status bar + bottom tabs visible on screen.",
+    "Mobile 390x844 renders full-screen without phone frame — status bar + tabs visible.",
+    "Splash element is rendered on first load (count=2 due to bug above) and disappears after ~1.6s; sessionStorage flag 'aurora_app_splash' prevents replay on tab switches.",
+    "Clinic-search filters list client-side (typing 'Casablanca' → 1 visible card, 'zzzznomatch' → 0 visible).",
+    "Clicking a clinic card navigates to /book/c/<clinic_id> (new URL pattern).",
+    "Legacy /book/<id> URL redirects to /book.",
+    "Day pills (data-testid=day-YYYY-MM-DD) and 3-column slot grid (data-testid=slot-<id>) render; clicking a slot transitions to the form screen.",
+    "Patient form pre-fills from saved profile in localStorage (verified: Jamal Test / jamal+test@aurora.app / +31612345678).",
+    "POST /api/public/book succeeds; success screen shows checkmark, 'You're in.', appointment card, View visits + Book another buttons.",
+    "Appointment persists in localStorage 'aurora_my_appointments' and appears in the Visits tab 'Upcoming' section (verified via screenshot).",
+    "Profile tab saves to localStorage 'aurora_patient_profile' and Save button text briefly changes to 'Saved ✓'.",
+    "BottomTabBar gold pill / gold label active state visible on the active tab (screenshot confirms Visits tab styled with gold pill + #9C7240 label).",
+    "Clinic tab lists clinics with info-book-<id> link that routes to /book/c/<id>."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "FIX PhoneFrame.jsx: render `{children}` only ONCE. Recommended approach: render children inside a single inner container, and use responsive Tailwind classes on the outer phone-frame chrome (gold ring, dynamic island, marketing copy) so the chrome only shows at md+ but the children are mounted exactly once. e.g. render the chrome as a positioned wrapper that becomes a no-op on mobile via class toggles, and place children in one DOM node referenced from both layouts. Alternatively, conditionally render the chrome via a CSS-only mask while keeping a single React subtree.",
+    "Add a small unit/visual test asserting `document.querySelectorAll('[data-testid=\"app-bottom-tabs\"]').length === 1`."
+  ],
+  "critical_code_review_comments": [
+    "PhoneFrame double-mount of children is a footgun: any future addition (e.g. WebSocket subscriptions, GA events, react-query queries) inside the booking screens will fire twice. Fix the structure before more code is built on top.",
+    "Booking.jsx is 760+ lines exporting 5 screens — exceeds the 700-line guideline. Split each screen into its own file under /app/frontend/src/pages/booking/screens/ for maintainability.",
+    "ScreenTransition in Booking.jsx uses AnimatePresence but is re-keyed only by `id` string; because each screen is a separate component instance returned from different branches, the exit animation never fires when stepping time→form→done. Consider lifting AnimatePresence into BookingClinicPage and keying it by the `step` state.",
+    "BookingClinicPage spins up a 30s polling interval that re-runs even after the user has reached the done step; clear it when step==='done' to avoid wasted requests.",
+    "Splash useEffect doesn't clear setTimeout if onDone changes identity; combined with duplicate mount it can call onDone twice."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "not-tested", "frontend": "85% (all flows functional; one critical structural bug)" },
+  "test_credentials": "Patient test data used: Jamal Test / jamal+test@aurora.app / +31612345678 (no auth required for /book).",
+  "seed_data_creation": "Used existing seeded clinic 'Aurora Casablanca' with ~469 open slots. One real booking was created against the public API during the test — main agent may want to clean it up.",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "When testing /book with Playwright, EVERY data-testid currently resolves to 2 DOM nodes. The first node (.nth(0)) is inside `<div class='md:hidden'>` and is hidden via display:none on desktop. Use `:visible` pseudo or .nth(1) on desktop until PhoneFrame is fixed to render children only once. After the fix, all selectors should resolve to exactly 1 node and standard `page.fill / page.click` will work.",
+  "rca_of_the_issue": "Root cause: /app/frontend/src/pages/booking/PhoneFrame.jsx structures responsive variants as two completely separate JSX subtrees — one wrapper `<div className='md:hidden'>{children}</div>` for mobile, and another `<div className='hidden md:flex'>...{children}...</div>` for desktop. Because React renders both subtrees to the real DOM (Tailwind only hides one via CSS display:none), every descendant — Splash, StatusBar, BottomTabBar, the entire screen content with its data-testids, its hooks, its useEffects, its API calls — is instantiated twice. Reproduction: open /book, run `document.querySelectorAll('[data-testid=\"app-bottom-tabs\"]').length` in console → returns 2. Fix: refactor PhoneFrame to mount its children in exactly one position and toggle the surrounding chrome (marketing copy, gold ring, dynamic island, side buttons) with responsive classes (hidden md:block) rather than duplicating the children slot."
+}
