@@ -46,3 +46,26 @@ Build a premium $10k-quality SaaS landing page for "Aurora" — a dental clinic 
 - P2: No-show analytics view (we have the endpoint, no UI yet).
 - P3: CSV export real implementation.
 - P3: Mobile drawer sidebar (<lg currently hidden — content still usable).
+
+
+## Patient Booking App (Feb 2026 — native-app redesign)
+Redesigned `/book` PWA to feel like a real native mobile app instead of a web page.
+- **PhoneFrame** (`/app/frontend/src/pages/booking/PhoneFrame.jsx`): mounts children EXACTLY ONCE; on desktop wraps them in a 390×820 phone bezel with dynamic island, gold inner ring, side buttons, marketing copy on left; on mobile renders full-screen.
+- **AppShell**: status bar (live clock + signal/wifi/battery) + scrollable content + bottom tab bar.
+- **Splash** (`Splash.jsx`): Aurora logo + gold sweep + shimmer bar on first launch per session (sessionStorage `aurora_app_splash`).
+- **4 tabs** (`BottomTabBar.jsx`): Book / Visits / Clinic / Profile, gold pill on active.
+- **Screens** (all in `/app/frontend/src/pages/Booking.jsx`):
+  - **Book** (default): search bar, nearby clinic cards (rating + open slots), "Booking, simplified" trust card.
+  - **Clinic detail** (`/book/c/:clinic_id`): horizontal day-pill carousel, 3-column slot grid, framer-motion slide transitions to the **form screen** (selected slot + 3 inputs + textarea + Confirm CTA), then **done screen** with animated checkmark + appointment card + 2 actions.
+  - **Visits** (`/book/appointments`): upcoming + past, persisted in localStorage `aurora_my_appointments`.
+  - **Clinic info** (`/book/clinic`): all clinics list with book deep-link.
+  - **Profile** (`/book/profile`): avatar with initials + 3 inputs + save (localStorage `aurora_patient_profile`) — pre-fills the booking form.
+- **URL change**: legacy `/book/:clinic_id` redirects to `/book`; new clinic detail is `/book/c/:clinic_id`.
+- **Bug fixed**: original implementation rendered `{children}` twice (mobile + desktop subtrees), doubling all API calls, splash timers, status-bar intervals and form state. Refactored to mount children once with responsive chrome wrappers.
+
+## Backlog continued
+- P0: Wire Resend (email) + Twilio (WhatsApp) workers to drain `db.outbox` — needs user API keys.
+- P0: iDEAL deposit (€15–25) via Stripe to reduce no-shows.
+- P1: Patient login (magic link) so /book/appointments shows server-side appointment history.
+- P2: Blackout dates + buffer time in Availability engine.
+- P2: Move generated screenshots into `/app/docs/screenshots/` and fix GitHub README image paths.

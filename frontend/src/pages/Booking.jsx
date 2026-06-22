@@ -29,7 +29,7 @@ function AppShell({ children, hideTabs = false }) {
   const [splashed, setSplashed] = useState(() => sessionStorage.getItem("aurora_app_splash") === "1");
   return (
     <PhoneFrame>
-      <div className="relative h-full w-full flex flex-col bg-[#FBFBF9] overflow-hidden">
+      <div className="relative min-h-screen md:min-h-0 md:h-full w-full flex flex-col bg-[#FBFBF9] overflow-hidden">
         {!splashed && <Splash onDone={() => setSplashed(true)} />}
         <StatusBar />
         <div className={`flex-1 overflow-y-auto no-scrollbar ${hideTabs ? "pb-6" : "pb-[90px]"}`}>
@@ -222,11 +222,12 @@ export function BookingClinicPage() {
   };
   useEffect(() => { load(); }, [clinic_id]);
   useEffect(() => {
+    if (step === "done") return;
     const t = setInterval(() => {
       axios.get(`${API}/public/slots?clinic_id=${clinic_id}`).then((r) => setSlots(r.data)).catch(() => {});
     }, 30000);
     return () => clearInterval(t);
-  }, [clinic_id]);
+  }, [clinic_id, step]);
 
   const groupedByDay = useMemo(() => {
     return slots.reduce((acc, s) => {
