@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLeadDialog } from "./LeadDialog";
+import { useSmoother } from "./SmoothScroll";
 import Logo from "./Logo";
 
 const LINKS = [
@@ -12,6 +13,7 @@ const LINKS = [
 
 export default function Navbar() {
   const { open } = useLeadDialog();
+  const smoother = useSmoother();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -21,17 +23,27 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const onAnchorClick = (e, href) => {
+    if (!href.startsWith("#")) return;
+    e.preventDefault();
+    if (smoother) {
+      smoother.scrollTo(href, { position: "top 80px" });
+    } else {
+      document.querySelector(href)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <header
       data-testid="navbar"
-      className={`sticky top-0 z-50 transition-all duration-500 ${
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         scrolled
           ? "bg-[#FBFBF9]/85 backdrop-blur-xl border-b border-[#E5E7E2]/70"
           : "bg-transparent border-b border-transparent"
       }`}
     >
       <nav className="max-w-7xl mx-auto px-6 md:px-10 lg:px-14 h-20 flex items-center justify-between">
-        <a href="#top" data-testid="logo-link" className="flex items-center">
+        <a href="#top" data-testid="logo-link" onClick={(e) => onAnchorClick(e, "#top")} className="flex items-center">
           <Logo size="md" testid="nav-logo" />
         </a>
 
@@ -40,6 +52,7 @@ export default function Navbar() {
             <li key={l.href}>
               <a
                 href={l.href}
+                onClick={(e) => onAnchorClick(e, l.href)}
                 data-testid={`nav-${l.label.toLowerCase().replace(/\s+/g, "-")}`}
                 className="relative py-2 hover:text-[#023020] transition-colors"
               >

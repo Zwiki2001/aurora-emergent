@@ -9,7 +9,7 @@ export default function VideoWalkthrough() {
       data-testid="video-walkthrough"
       className="py-24 md:py-32 bg-[#023020] relative overflow-hidden"
     >
-      <div aria-hidden className="absolute -top-32 left-1/2 -translate-x-1/2 w-[820px] h-[520px] rounded-full opacity-40 blur-3xl"
+      <div aria-hidden data-speed="0.7" className="absolute -top-32 left-1/2 -translate-x-1/2 w-[820px] h-[520px] rounded-full opacity-40 blur-3xl"
            style={{ background: "radial-gradient(closest-side, rgba(212,163,115,0.35), transparent 70%)" }} />
 
       <div className="relative max-w-6xl mx-auto px-6 md:px-10 lg:px-14 text-center">

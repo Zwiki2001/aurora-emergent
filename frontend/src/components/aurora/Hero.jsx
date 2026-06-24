@@ -9,14 +9,14 @@ export default function Hero() {
 
   return (
     <section id="top" data-testid="hero-section" className="relative overflow-hidden pt-16 md:pt-24 pb-20 md:pb-28">
-      {/* Background subtle gradient blob */}
-      <div aria-hidden className="absolute inset-x-0 -top-32 h-[520px] pointer-events-none">
+      {/* Background subtle gradient blob — slower scroll for depth */}
+      <div aria-hidden data-speed="0.6" className="absolute inset-x-0 -top-32 h-[520px] pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1200px] h-[520px] rounded-full opacity-40 blur-3xl"
              style={{ background: "radial-gradient(closest-side, rgba(212,163,115,0.28), transparent 70%)" }} />
       </div>
 
       <div className="relative max-w-7xl mx-auto px-6 md:px-10 lg:px-14 grid lg:grid-cols-12 gap-12 items-center">
-        <div className="lg:col-span-6 aurora-fade-up">
+        <div data-lag="0.12" className="lg:col-span-6 aurora-fade-up">
           <span
             data-testid="hero-pill"
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D4A373]/12 text-[#9C7240] border border-[#D4A373]/40 text-[11px] tracking-[0.18em] uppercase font-bold"
@@ -77,7 +77,7 @@ export default function Hero() {
           </p>
         </div>
 
-        <div className="lg:col-span-6 relative aurora-fade-up" style={{ animationDelay: "0.2s" }}>
+        <div data-speed="1.08" className="lg:col-span-6 relative aurora-fade-up" style={{ animationDelay: "0.2s" }}>
           <DashboardMockup />
         </div>
       </div>

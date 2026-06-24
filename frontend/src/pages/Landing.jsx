@@ -13,26 +13,31 @@ import FAQ from "@/components/aurora/FAQ";
 import FinalCTA from "@/components/aurora/FinalCTA";
 import Footer from "@/components/aurora/Footer";
 import { LeadDialogProvider } from "@/components/aurora/LeadDialog";
+import SmoothScroll from "@/components/aurora/SmoothScroll";
 
 export default function Landing() {
   return (
     <LeadDialogProvider>
-      <div data-testid="landing-page" className="min-h-screen bg-[#FBFBF9] text-[#023020]">
+      <div data-testid="landing-page" className="bg-[#FBFBF9] text-[#023020]">
+        {/* Navbar lives OUTSIDE smooth-content so it stays fixed during smooth scroll */}
         <Navbar />
-        <main>
-          <Hero />
-          <SocialProof />
-          <Problem />
-          <Solution />
-          <RoiCalculator />
-          <VideoWalkthrough />
-          <Features />
-          <HowItWorks />
-          <Pricing />
-          <FAQ />
-          <FinalCTA />
-        </main>
-        <Footer />
+        <SmoothScroll>
+          {/* Top padding compensates for the fixed navbar height (h-20 = 80px) */}
+          <main className="pt-20">
+            <Hero />
+            <SocialProof />
+            <Problem />
+            <Solution />
+            <RoiCalculator />
+            <VideoWalkthrough />
+            <Features />
+            <HowItWorks />
+            <Pricing />
+            <FAQ />
+            <FinalCTA />
+          </main>
+          <Footer />
+        </SmoothScroll>
       </div>
     </LeadDialogProvider>
   );
