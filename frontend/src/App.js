@@ -35,7 +35,7 @@ function App() {
             <Route path="/book/profile" element={<BookingProfile />} />
             <Route path="/book/c/:clinic_id" element={<BookingClinicPage />} />
             <Route path="/book/:clinic_id" element={<Navigate to="/book" replace />} />
-            <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
+            <Route path="/" element={<Landing />} />
             <Route path="/dashboard/*" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
